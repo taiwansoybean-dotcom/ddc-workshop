@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>DDC Workshop Board</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#f3f6fb;margin:0;padding:20px}
+.section{background:#fff;border-radius:16px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h1,h2{text-align:center}
+input,button{padding:10px}
+#ideas{display:flex;flex-wrap:wrap;gap:15px;margin-top:15px}
+.bubble{border-radius:50%;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;font-weight:bold;padding:10px;overflow:hidden}
+#matrix{position:relative;height:650px;border:3px solid #999;background:white}
+.axisH{position:absolute;width:100%;height:2px;background:#444;top:50%}
+.axisV{position:absolute;height:100%;width:2px;background:#444;left:50%}
+.label{position:absolute;font-weight:bold;color:#666}
+.drag{position:absolute;cursor:move;user-select:none}
+.card{border:1px solid #ddd;border-radius:10px;padding:10px;margin:10px 0}
+textarea{width:100%;height:70px}
+.stats{display:flex;gap:20px;justify-content:center;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>DDC Scale-up Workshop Platform</h1>
+<div class='section'>
+<div class='stats'>
+<div>Total Ideas: <span id='ideaCount'>0</span></div>
+<div>Total Votes: <span id='voteCount'>0</span></div>
+</div>
+</div>
+<div class='section'>
+<h2>1. Idea Generation & Voting</h2>
+<input id='ideaInput' placeholder='Enter DDC idea...' style='width:70%'>
+<button onclick='addIdea()'>Add Idea</button>
+<div id='ideas'></div>
+</div>
+<div class='section'>
+<h2>2. Quality vs Efficiency Matrix</h2>
+<p><b>Y-axis:</b> Quality ↑ | <b>X-axis:</b> Efficiency →</p>
+<div id='matrix'>
+<div class='axisH'></div><div class='axisV'></div>
+<div class='label' style='top:10px;right:10px'>Strategic Priorities</div>
+<div class='label' style='top:10px;left:10px'>Quality Enhancers</div>
+<div class='label' style='bottom:10px;right:10px'>Productivity Drivers</div>
+<div class='label' style='bottom:10px;left:10px'>Low Priority</div>
+</div>
+</div>
+<div class='section'>
+<h2>3. Top Opportunity Discussion</h2>
+<button onclick='buildDiscussion()'>Refresh Winners</button>
+<div id='discussion'></div>
+</div>
+<script>
+let ideas=[];
+function rndColor(){return `hsl(${Math.random()*360},70%,55%)`;}
+function save(){localStorage.setItem('ddcIdeas',JSON.stringify(ideas));}
+function load(){ideas=JSON.parse(localStorage.getItem('ddcIdeas')||'[]');render();}
+function addIdea(){let t=document.getElementById('ideaInput').value.trim();if(!t)return;ideas.push({name:t,votes:1,color:rndColor(),x:40,y:40});document.getElementById('ideaInput').value='';save();render();}
+function render(){document.getElementById('ideaCount').textContent=ideas.length;document.getElementById('voteCount').textContent=ideas.reduce((a,b)=>a+b.votes,0);let c=document.getElementById('ideas');c.innerHTML='';ideas.forEach(i=>{let s=70+Math.min(i.votes*6,80);let b=document.createElement('div');b.className='bubble';b.style.cssText=`width:${s}px;height:${s}px;background:${i.color}`;b.innerHTML=`<div>${i.name}</div><div>${i.votes} votes</div>`;b.onclick=()=>{i.votes++;save();render()};c.appendChild(b);});renderMatrix();}
+function renderMatrix(){let m=document.getElementById('matrix');m.querySelectorAll('.drag').forEach(x=>x.remove());ideas.forEach(i=>{let s=80+Math.min(i.votes*5,70);let d=document.createElement('div');d.className='bubble drag';d.style.cssText=`width:${s}px;height:${s}px;background:${i.color};left:${i.x}px;top:${i.y}px`;d.innerHTML=`<div style='font-size:11px'>${i.name}</div><div>${i.votes}</div>`;let active=false,ox=0,oy=0;d.onmousedown=e=>{active=true;ox=e.offsetX;oy=e.offsetY};document.addEventListener('mousemove',e=>{if(!active)return;let r=m.getBoundingClientRect();i.x=e.clientX-r.left-ox;i.y=e.clientY-r.top-oy;d.style.left=i.x+'px';d.style.top=i.y+'px';});document.addEventListener('mouseup',()=>{if(active){active=false;save();}});m.appendChild(d);});}
+function quad(i){if(i.x>500&&i.y<300)return 'Strategic Priorities';if(i.x<500&&i.y<300)return 'Quality Enhancers';if(i.x>500&&i.y>300)return 'Productivity Drivers';return 'Low Priority';}
+function buildDiscussion(){let winners={};ideas.forEach(i=>{let q=quad(i);if(!winners[q]||i.votes>winners[q].votes)winners[q]=i;});let out='';for(let q in winners){let i=winners[q];out+=`<div class='card'><h3>${q}</h3><b>${i.name}</b> (${i.votes} votes)<br><br><b>Advantages</b><textarea placeholder='Discuss benefits'></textarea><br><b>Challenges</b><textarea placeholder='Discuss risks or limitations'></textarea></div>`;}document.getElementById('discussion').innerHTML=out;}
+load();
+</script>
+</body>
+</html>
